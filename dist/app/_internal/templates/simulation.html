@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block content %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<div class="rounded-2xl border border-slate-200 bg-white/70 backdrop-blur-md p-5 shadow-sm">
+    <div class="flex items-center justify-between mb-5">
+        <div>
+            <h2 class="text-xl font-semibold text-slate-800">
+                Capital Growth Simulation
+            </h2>
+            <p class="text-sm text-slate-500 mt-1">
+                Calculate capital value, net gain and ROI in 10-20-30 years.
+            </p>
+        </div>
+    </div>
+    
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+        
+        <div class="space-y-4">
+            <div class="bg-white p-4 rounded-2xl border border-slate-300">
+                <h3 class="text-xs font-bold text-slate-600 tracking-wider mb-3">Select Asset to View</h3>
+                <div class="flex flex-col gap-2">
+                    {% for asset in assets %}
+                    <a href="{{ url_for('simulation_asset', asset_type=asset.asset_key) }}" 
+                       class="px-4 py-3 rounded-xl text-sm font-semibold transition-all {% if current_id == asset.asset_key %} bg-sky-200 text-slate-900 shadow-lg {% else %} text-slate-500 hover:bg-slate-700 {% endif %}">
+                        {{ asset.asset_name }}
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="md:col-span-3 space-y-6">
+            
+            <div class="bg-white p-6 rounded-2xl border border-slate-300">
+                <form method="POST" class="space-y-4">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                        <div>
+                            <h2 class="text-xl font-bold text-slate-900 capitalize">{{ current_id }} Growth</h2>
+                        </div>
+                        <button type="submit" class="rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-700 text-sm px-5 py-2 border border-sky-200 transition">
+                            Recalculate Projections
+                        </button>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2 border-t border-slate-300">
+                        {% if is_stocks_route %}
+                            {% for ticker, rate in current_rates.items() %}
+                            <div class="bg-white p-2.5 rounded-xl border border-slate-300">
+                                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">{{ ticker }} CAGR</label>
+                                <div class="flex items-center justify-between">
+                                    <input type="number" step="0.1" name="rate_{{ ticker }}" value="{{ rate }}" class="w-full bg-transparent font-bold text-slate-900 text-sm focus:outline-none">
+                                    <span class="text-xs text-slate-500 font-bold">%</span>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            {% for asset_key, rate in current_rates.items() %}
+                            <div class="bg-white p-2.5 rounded-xl border border-slate-300 col-span-2 sm:col-span-1">
+                                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Annual Growth</label>
+                                <div class="flex items-center justify-between">
+                                    <input type="number" step="0.1" name="custom_rate" value="{{ rate }}" class="w-full bg-transparent font-bold text-slate-900 text-sm focus:outline-none">
+                                    <span class="text-xs text-slate-500 font-bold">%</span>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl border border-slate-300">
+                <h3 class="text-sm font-bold text-slate-700 mb-4">30-Year Wealth Compound Trajectory</h3>
+                <div class="h-80 w-full">
+                    <canvas id="growthChart"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl border border-slate-300">
+                <h3 class="text-sm font-bold text-slate-700 mb-4">Compound Interest Benchmarks</h3>
+                <div class="space-y-6">
+                    {% for name, milestone in milestones_results.items() %}
+                    <div class="border-b border-slate-300 pb-4 last:border-none last:pb-0">
+                        <span class="text-sm font-bold text-emerald-400 block mb-3">📈 Asset: {{ name }}</span>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            {% for year in [10, 20, 30] %}
+                            {% set data = milestone[year] %}
+                            <div class="bg-slate-100 p-5 rounded-xl border border-slate-300 flex flex-col justify-between min-h-[220px]">
+                                
+                                <div class="text-xs font-bold text-orange-400 uppercase tracking-wider mb-3">
+                                    Year {{ year }}
+                                </div>
+                                
+                                <div class="space-y-3 flex-grow">
+                                    <div>
+                                        <span class="block text-[10px] text-slate-400 font-bold uppercase tracking-tight">Capital Invested</span>
+                                        <span class="text-sm font-semibold text-sky-400">${{ "{:,.0f}".format(data.principal) }} đ</span>
+                                    </div>
+                                    
+                                    <div>
+                                        <span class="block text-[10px] text-slate-400 font-bold uppercase tracking-tight">Portfolio Value</span>
+                                        <span class="text-base font-bold text-slate-900">${{ "{:,.0f}".format(data.wealth) }} đ</span>
+                                    </div>
+                                    
+                                    <div>
+                                        <span class="block text-[10px] text-slate-400 font-bold uppercase tracking-tight">Net Gain</span>
+                                        <span class="text-sm font-semibold text-emerald-400">+${{ "{:,.0f}".format(data.interest) }} đ</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex justify-between items-center pt-3 border-t border-slate-800 mt-2">
+                                    <span class="text-[10px] text-slate-400 font-bold uppercase">ROI</span>
+                                    <span class="text-base font-bold text-orange-400">{{ data.roi }}%</span>
+                                </div>
+
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    const rawResults = {{ simulation_results | tojson }};
+    const labels = Array.from({length: 31}, (_, i) => "Year " + i);
+    
+    const lineColors = ['#10b981', '#6366f1', '#f59e0b', '#ec4899', '#3b82f6', '#a855f7'];
+    
+    let colorIndex = 0;
+    const isMultiLine = Object.keys(rawResults).length > 1;
+
+    const chartDatasets = Object.keys(rawResults).map(key => {
+        const color = lineColors[colorIndex % lineColors.length];
+        colorIndex++;
+        return {
+            label: key,
+            data: rawResults[key].map(d => d.wealth),
+            borderColor: color,
+            backgroundColor: 'transparent',
+            borderWidth: isMultiLine ? 2.5 : 3,
+            tension: 0.25
+        };
+    });
+
+    const ctx = document.getElementById('growthChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'line',
+        data: { labels: labels, datasets: chartDatasets },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#94a3b8', font: { weight: 'bold' } } } },
+            scales: {
+                x: { grid: { color: '#334155' }, ticks: { color: '#94a3b8' } },
+                y: { grid: { color: '#334155' }, ticks: { color: '#94a3b8', callback: v => v.toLocaleString() } }
+            }
+        }
+    });
+</script>
+{% endblock %}

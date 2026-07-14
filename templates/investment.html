@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="rounded-2xl border border-slate-200 bg-white/70 backdrop-blur-md p-5 shadow-sm">
+
+    <div class="flex items-center justify-between mb-5">
+        <div>
+            <h2 class="text-xl font-semibold text-slate-800">
+                Investment Allocation
+            </h2>
+            <p class="text-sm text-slate-500 mt-1">
+                Allocate monthly net cash flow into asset and investment portfolios.
+            </p>
+        </div>
+    </div>
+
+    <section class="rounded-2xl border border-slate-200 bg-white/70 backdrop-blur-md p-6 shadow-sm mb-6">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-semibold text-slate-800 flex items-center gap-2">
+                <svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+                </svg>
+                Available Cash Flow
+            </h2>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rounded-2xl bg-sky-50 border border-sky-100 p-6 text-center md:text-left flex flex-col justify-center">
+                <p class="text-xs font-medium text-sky-600 uppercase tracking-wider mb-1">Total Cash Remaining</p>
+                <h1 id="remaining-cash-display" class="text-3xl font-bold text-sky-700">VND {{ "{:,.0f}".format(remaining_cash) }}</h1>
+            </div>
+            <div class="rounded-2xl bg-slate-50 border border-slate-100 p-6 flex flex-col justify-center">
+                <div class="flex justify-between text-sm mb-1">
+                    <span class="text-slate-500">Initial Budget</span>
+                    <span class="font-semibold text-slate-700">VND {{ "{:,.0f}".format(net_cash) }}</span>
+                </div>
+                <div class="w-full bg-slate-200 h-2 rounded-full mt-2 overflow-hidden">
+                    <div id="cash-progress-bar" class="bg-sky-500 h-full rounded-full transition-all duration-300" style="width: 100%"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <form method="POST" action="{{ url_for('investment') }}" class="space-y-6">
+
+        <section class="rounded-2xl border border-slate-200 bg-white/70 backdrop-blur-md p-6 shadow-sm">
+            <div class="mb-5">
+                <h2 class="text-lg font-semibold text-slate-800">Assets Allocation</h2>
+                <p class="text-sm text-slate-500 mt-1">Enter the amount (VND) for each asset. The system will automatically compute the percentage share and balance Cash.</p>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-100">
+                <table class="w-full text-sm border-collapse bg-white">
+                    <thead>
+                        <tr class="border-b border-slate-200 bg-slate-50/50 text-slate-500 font-medium">
+                            <th class="text-left py-3.5 px-4">Asset</th>
+                            <th class="text-center py-3.5 px-4">Target</th>
+                            <th class="text-center py-3.5 px-4">Current Share (%)</th>
+                            <th class="text-center py-3.5 px-4">Current Amount</th>
+                            <th class="text-center py-3.5 px-4">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        {% for asset in assets %}
+                        <tr class="hover:bg-slate-50/80 transition duration-150">
+                            <td class="py-4 px-4 font-semibold text-slate-700">
+                                {% if asset.asset_key == 'stocks' %}📊{% else %}💰{% endif %} {{ asset.asset_name }}
+                            </td>
+                            <td class="py-4 px-4 text-center text-slate-500 font-medium">
+                                {{ asset.target }}%
+                            </td>
+                            <td class="py-4 px-4 text-center">
+                                <span data-asset-target="{{ asset.asset_key }}" class="inline-block bg-sky-50 text-sky-700 font-bold text-sm px-3 py-1.5 rounded-xl border border-sky-100 min-w-[75px]">
+                                    {{ asset.current_allocation }}%
+                                </span>
+                            </td>
+                            <td class="py-4 px-4 text-center">
+                                <div class="inline-flex items-center relative">
+                                    <input
+                                        type="number" step="1000" min="0"
+                                        id="amount_{{ asset.asset_key }}"
+                                        name="amount_{{ asset.asset_key }}"
+                                        value="{{ asset.current_amount | default(0) }}"
+                                        data-type="macro"
+                                        data-asset="{{ asset.asset_key }}"
+                                        class="amount-input w-44 rounded-xl border border-slate-300 bg-white pl-3 pr-12 py-2 text-right text-slate-700 font-semibold focus:border-sky-500 focus:ring-2 focus:ring-sky-100 outline-none transition {% if asset.asset_key == 'cash' %}bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed{% endif %}"
+                                        {% if asset.asset_key == 'cash' %}readonly{% endif %}
+                                    >
+                                    <span class="absolute right-3 text-slate-400 text-xs font-medium">đ</span>
+                                </div>
+                            </td>
+                            <td class="py-4 px-4 text-center">
+                                {% if asset.asset_key != 'cash' %}
+                                <button
+                                    type="submit" name="asset" value="{{ asset.asset_key }}"
+                                    class="px-4 py-2 text-xs font-semibold rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 hover:border-sky-300 transition duration-200 shadow-sm"
+                                >
+                                    Submit
+                                </button>
+                                {% else %}
+                                <span class="text-xs font-medium text-slate-400 bg-slate-100 px-2.5 py-1 rounded-md">Automatic Balancing</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            {% for asset in assets %}
+            <div class="rounded-2xl border border-slate-200 bg-white/70 backdrop-blur-md p-4 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="font-bold text-sm text-slate-700">{{ asset.asset_name }}</h3>
+                        <span data-card-pct="{{ asset.asset_key }}" class="text-xs font-bold text-sky-600 bg-sky-50 px-2 py-0.5 rounded-md">{{ asset.current_allocation }}%</span>
+                    </div>
+                    <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden mb-3">
+                        <div data-card-bar="{{ asset.asset_key }}" class="bg-sky-500 h-full rounded-full transition-all duration-300" style="width: {{ asset.current_allocation }}%"></div>
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <div id="card_amt_{{ asset.asset_key }}" class="text-base font-bold text-slate-800">VND {{ "{:,.0f}".format(asset.current_amount) }}</div>
+                    <div class="text-xs text-slate-400 mt-0.5">Target: {{ asset.target }}%</div>
+                </div>
+            </div>
+            {% endfor %}
+        </section>
+
+        <section class="rounded-2xl border border-slate-200 bg-white/70 backdrop-blur-md p-6 shadow-sm">
+            <div class="mb-5">
+                <h2 class="text-lg font-semibold text-slate-800">Stocks Allocation</h2>
+                <p class="text-sm text-slate-500 mt-1">
+                    The system automatically converts the Stocks group's budget into the number of shares based on the <span class="text-emerald-600 font-semibold">Round Lot Matching rule</span> (HOSE exchange).
+                </p>
+            </div>
+
+            <div class="rounded-2xl bg-emerald-50 border border-emerald-100 p-5 mb-5 grid grid-cols-1 md:grid-cols-2 items-center gap-4">
+                <div class="text-center md:text-left">
+                    <p class="text-xs font-medium text-emerald-600 uppercase tracking-wider mb-0.5">Remaining cash in Stock wallet</p>
+                    <h1 id="stocks-left-display" class="text-2xl font-bold text-emerald-700">VND {{ "{:,.0f}".format(stock_available_cash) }}</h1>
+                </div>
+                <div class="text-xs text-slate-500 bg-white/60 rounded-xl p-3 border border-emerald-100/50">
+                    💡 <span class="font-medium text-slate-700">Lot calculation principle:</span> Real-time percentage is calculated based on the total allocated budget for the Stocks asset class input above.
+                </div>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-100">
+                <table class="w-full text-sm border-collapse bg-white">
+                    <thead>
+                        <tr class="border-b border-slate-200 bg-slate-50/50 text-slate-500 font-medium">
+                            <th class="text-left py-3.5 px-4">Stock Code</th>
+                            <th class="text-right py-3.5 px-4">Current Price (API)</th>
+                            <th class="text-center py-3.5 px-4">Amount</th>
+                            <th class="text-center py-3.5 px-4">Number of Shares</th>
+                            <th class="text-center py-3.5 px-4">% Current</th>
+                            <th class="text-center py-3.5 px-4">% Target</th>
+                            <th class="text-center py-3.5 px-4">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        {% for stock in stocks %}
+                        <tr class="hover:bg-emerald-50/30 transition duration-150">
+                            <td class="py-4 px-4 font-bold text-slate-700 uppercase">
+                                {{ stock.ticker }}
+                            </td>
+                            <td class="py-4 px-4 text-right font-semibold text-slate-600">
+                                {{ "{:,.0f}".format(stock.price) }} đ
+                            </td>
+                            <td class="py-4 px-4 text-center">
+                                <div class="inline-flex items-center relative">
+                                    <input
+                                        type="number" step="1000" min="0"
+                                        id="stock_amount_{{ stock.ticker }}"
+                                        name="stock_amount_{{ stock.ticker }}"
+                                        value="{{ stock.amount | default(0) }}"
+                                        data-type="stock"
+                                        data-ticker="{{ stock.ticker }}"
+                                        data-price="{{ stock.price }}"
+                                        class="stock-input w-40 rounded-xl border border-slate-300 bg-white pl-3 pr-8 py-1.5 text-right font-medium text-slate-700 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none transition"
+                                    >
+                                    <span class="absolute right-3 text-slate-400 text-xs">đ</span>
+                                </div>
+                            </td>
+                            <td class="py-4 px-4 text-center font-bold text-emerald-600 bg-emerald-50/40">
+                                <span id="shares_est_{{ stock.ticker }}">{{ "{:,.0f}".format(stock.shares) }}</span> <span class="text-xs font-normal text-slate-400">CP</span>
+                            </td>
+                            <td class="py-4 px-4 text-center">
+                                <span data-stock-target="{{ stock.ticker }}" class="inline-block bg-emerald-50 text-emerald-700 font-bold text-sm px-2.5 py-1 rounded-xl border border-emerald-100 min-w-[65px]">
+                                    {{ stock.allocation }}%
+                                </span>
+                            </td>
+                            <td class="py-4 px-4 text-center text-slate-400 font-medium">
+                                {{ stock.target }}%
+                            </td>
+                            <td class="py-4 px-4 text-center">
+                                <button
+                                    type="submit" name="submit_stocks" value="{{ stock.ticker }}"
+                                    class="px-4 py-1.5 text-xs font-semibold rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-700 border border-emerald-200 hover:border-emerald-300 transition duration-200 shadow-sm"
+                                >
+                                    Save Stock Allocation
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </form> 
+    
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const netCash = parseFloat("{{ net_cash }}") || 0;
+    const macroInputs = document.querySelectorAll(".amount-input[data-type='macro']");
+    const stockInputs = document.querySelectorAll(".stock-input");
+
+    function formatVND(amount) {
+        return "VND " + amount.toLocaleString('en-US', { maximumFractionDigits: 0 });
+    }
+
+    function calculateRealtime() {
+        let totalAllocatedExceptCash = 0;
+        
+        // 1. Lấy tổng hạn mức tiền nhóm Stocks do người dùng tự nhập ở bảng trên
+        const stocksAmountInput = document.getElementById("amount_stocks");
+        const totalStocksBudget = stocksAmountInput ? (parseFloat(stocksAmountInput.value) || 0) : 0;
+
+        // 2. Tính tổng số tiền của các nhóm tài sản lớn (để trừ đi tìm quỹ Cash)
+        macroInputs.forEach(input => {
+            if (input.getAttribute("data-asset") !== 'cash') {
+                totalAllocatedExceptCash += parseFloat(input.value) || 0;
+            }
+        });
+
+        // 3. Cân bằng tiền mặt (Cash)
+        const remainingCash = Math.max(netCash - totalAllocatedExceptCash, 0);
+        const cashAmountInput = document.getElementById("amount_cash");
+        if (cashAmountInput) {
+            cashAmountInput.value = remainingCash;
+        }
+
+        // Cập nhật khối hiển thị tổng ở trên đầu
+        document.getElementById("remaining-cash-display").textContent = formatVND(remainingCash);
+        const progressBar = document.getElementById("cash-progress-bar");
+        if (progressBar) {
+            progressBar.style.width = (netCash > 0 ? (remainingCash / netCash * 100) : 0) + "%";
+        }
+
+        // 4. Cập nhật tỷ trọng % và Thẻ Tiến độ cho danh mục lớn
+        const allMacroKeys = ['savings', 'gold', 'usd', 'stocks', 'cash'];
+        allMacroKeys.forEach(key => {
+            const inputEl = document.getElementById(`amount_${key}`);
+            const val = inputEl ? (parseFloat(inputEl.value) || 0) : (key === 'cash' ? remainingCash : 0);
+            
+            const allocationPct = netCash > 0 ? (val / netCash * 100) : 0;
+            const pctStr = allocationPct.toFixed(2) + "%";
+
+            const tableBadge = document.querySelector(`[data-asset-target="${key}"]`);
+            if (tableBadge) tableBadge.textContent = pctStr;
+
+            const cardPct = document.querySelector(`[data-card-pct="${key}"]`);
+            const cardBar = document.querySelector(`[data-card-bar="${key}"]`);
+            const cardAmt = document.getElementById(`card_amt_${key}`);
+
+            if (cardPct) cardPct.textContent = pctStr;
+            if (cardBar) cardBar.style.width = pctStr;
+            if (cardAmt) cardAmt.textContent = formatVND(val);
+        });
+
+        // 5. Xử lý danh mục cổ phiếu con dựa trên hạn mức vừa nhập ở trên
+        let totalStockSpent = 0;
+        stockInputs.forEach(input => {
+            const rawVal = input.value.trim();
+            const val = rawVal === "" ? 0 : parseFloat(rawVal);
+            totalStockSpent += val;
+
+            // Tính số lượng cổ phiếu ước tính
+            const price = parseFloat(input.getAttribute("data-price")) || 0;
+            const sharesDisplay = document.getElementById(`shares_est_${input.getAttribute("data-ticker")}`);
+            if (sharesDisplay && price > 0) {
+                const estimatedShares = Math.floor((val / price) / 100) * 100;
+                sharesDisplay.textContent = estimatedShares.toLocaleString('en-US');
+            }
+
+            // Tính tỷ trọng % của mã con dựa trên tổng ngân sách của nhóm Stocks lớn
+            const ticker = input.getAttribute("data-ticker");
+            const stockBadge = document.querySelector(`[data-stock-target="${ticker}"]`);
+            if (stockBadge) {
+                const stockPct = totalStocksBudget > 0 ? (val / totalStocksBudget * 100) : 0;
+                stockBadge.textContent = stockPct.toFixed(2) + "%";
+            }
+        });
+
+        // Hiển thị số tiền mặt còn dư có thể mua cổ phiếu (Ví cổ phiếu)
+        const stockLeft = Math.max(totalStocksBudget - totalStockSpent, 0);
+        document.getElementById("stocks-left-display").textContent = formatVND(stockLeft);
+    }
+
+    // Lắng nghe sự kiện gõ trên toàn bộ các ô input
+    macroInputs.forEach(input => input.addEventListener("input", calculateRealtime));
+    stockInputs.forEach(input => input.addEventListener("input", calculateRealtime));
+
+    // Chạy lần đầu khi load trang
+    calculateRealtime();
+});
+</script>
+{% endblock %}

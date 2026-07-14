@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<section class="rounded-2xl border border-slate-200 bg-white/70 backdrop-blur-md p-5 shadow-sm">
+
+    <div class="mb-5">
+
+        <h1 class="text-2xl font-semibold text-slate-800">
+
+            Net Cash Flows
+
+        </h1>
+
+        <p class="text-sm text-slate-500 mt-1">
+
+            Monitor the difference between income and expenses
+            over time to evaluate financial performance.
+
+        </p>
+
+    </div>
+
+
+
+    <div class="w-full h-96">
+
+        <canvas id="netChart"></canvas>
+
+    </div>
+
+</section>
+
+
+
+<script>
+
+    new Chart(
+
+        document.getElementById("netChart"),
+
+        {
+
+            type: "line",
+
+            data: {
+
+                labels: {{ net_labels | tojson }},
+
+                datasets: [{
+
+                    label: "Net Cash Flow",
+
+                    data: {{ net_values | tojson }},
+
+                    borderColor: "#38bdf8",
+
+                    backgroundColor: "rgba(56,189,248,0.15)",
+                    fill: true
+
+                }]
+
+            },
+
+            options: {
+
+                responsive: true,
+
+                maintainAspectRatio: false,
+
+                scales: {
+
+                    y: {
+
+                        beginAtZero: true
+
+                    }
+
+                }
+
+            }
+
+        }
+
+    )
+
+</script>
+
+{% endblock %}

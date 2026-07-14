@@ -1,0 +1,331 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<section class="rounded-2xl border border-slate-200 bg-white/70 backdrop-blur-md p-5 shadow-sm">
+
+    <div class="flex items-center justify-between mb-5">
+
+        <div>
+
+            <h2 class="text-xl font-semibold text-slate-800">
+                Cash Inflows
+            </h2>
+
+            <p class="text-sm text-slate-500 mt-1">
+                Track salary, freelance income, investment returns,
+                and other incoming cash flows.
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <form
+        method="POST"
+        action="{{ url_for('income') }}"
+        class="space-y-4"
+    >
+
+        <div class="grid grid-cols-4 gap-4">
+
+            <label class="block text-sm">
+
+                <span class="mb-1 block text-slate-600">
+                    Description
+                </span>
+
+                <input
+                    name="description"
+                    placeholder="e.g., Invoice"
+                    class="w-full rounded-xl bg-white border border-slate-300 px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                />
+
+            </label>
+
+
+
+            <label class="block text-sm">
+
+                <span class="mb-1 block text-slate-600">
+                    Amount VND
+                </span>
+
+                <input
+                    name="amount"
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    placeholder="5,000,000"
+                    class="w-full rounded-xl bg-white border border-slate-300 px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                />
+
+            </label>
+
+
+
+            <label class="block text-sm">
+
+                <span class="mb-1 block text-slate-600">
+                    Date
+                </span>
+
+                <input
+                    name="date"
+                    value="{{ today }}"
+                    type="date"
+                    class="w-full rounded-xl bg-white border border-slate-300 px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                />
+
+            </label>
+
+
+
+            <label class="block text-sm">
+
+                <span class="mb-1 block text-slate-600">
+                    Category
+                </span>
+
+                <select
+                    name="category"
+                    class="w-full rounded-xl bg-white border border-slate-300 px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                >
+
+                    {% for c in i_categories %}
+
+                    <option value="{{ c }}">
+                        {{ c }}
+                    </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </label>
+
+        </div>
+
+
+
+        <button
+            class="rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-700 px-5 py-2 border border-sky-200 transition"
+            type="submit"
+        >
+            Add Income
+        </button>
+
+    </form>
+
+</section>
+
+
+
+<section class="rounded-2xl border border-slate-200 bg-white/70 backdrop-blur-md p-5 shadow-sm mt-6">
+
+    <div class="flex items-center justify-between mb-4">
+
+        <h2 class="text-xl font-semibold text-slate-800">
+            Records
+        </h2>
+
+        <span class="text-sm text-slate-500">
+            Latest Transactions
+        </span>
+
+    </div>
+
+
+    <div class="overflow-x-auto">
+
+        <table class="w-full text-sm">
+
+            <thead>
+
+                <tr class="border-b border-slate-200 text-slate-500">
+
+                    <th class="text-left py-3">
+                        Description
+                    </th>
+
+                    <th class="text-left py-3">
+                        Amount
+                    </th>
+
+                    <th class="text-left py-3">
+                        Date
+                    </th>
+
+                    <th class="text-left py-3">
+                        Category
+                    </th>
+
+                    <th class="text-center py-3">
+                        Action
+                    </th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                {% for income in incomes %}
+
+                <tr class="border-b border-slate-100 hover:bg-sky-50 transition">
+
+                    <td class="py-3 text-slate-700">
+                        {{ income.description }}
+                    </td>
+
+                    <td class="py-3 text-emerald-500 font-medium">
+                        VND {{ "{:,.0f}".format(income.amount) }}
+                    </td>
+
+                    <td class="py-3 text-slate-600">
+                        {{ income.date }}
+                    </td>
+
+                    <td class="py-3 text-slate-600">
+                        {{ income.category }}
+                    </td>
+
+                    <td class="py-3 text-center">
+
+                        <form
+                            method="POST"
+                            action="{{ url_for('delete_income', id=income.id) }}"
+                        >
+
+                            <button
+                                type="submit"
+                                class="
+                                    px-3 py-1
+                                    rounded-lg
+                                    bg-red-100
+                                    hover:bg-red-200
+                                    text-red-600
+                                    text-sm
+                                    transition
+                                "
+                            >
+                                Delete
+                            </button>
+
+                        </form>
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+        </table>
+
+    </div>
+
+    <!--Charts-->
+    <section class="grid grid-cols-2 gap-6 mt-6">
+        <!-- PIE -->
+        <div class="rounded-2xl border border-slate-200 bg-white/70 backdrop-blur-md p-5 shadow-sm">
+            <h2 class="text-lg font-semibold text-slate-800 mb-4">
+                By Category
+            </h2>
+            <div class="w-56 h-56 mx-auto">
+                <canvas id="incomePieChart"></canvas>
+            </div>
+        </div>
+        <!-- BAR -->
+        <div class="rounded-2xl border border-slate-200 bg-white/70 backdrop-blur-md p-5 shadow-sm">
+            <h2 class="text-lg font-semibold text-slate-800 mb-4">
+                Monthly Cash Inflows
+            </h2>
+            <div class="w-72 h-56 mx-auto">
+                <canvas id="incomeBarChart"></canvas>
+            </div>
+        </div>
+
+    </section>
+
+</section>
+
+<script>
+
+    // PIE CHART
+
+    new Chart(
+
+        document.getElementById("incomePieChart"),
+
+        {
+
+            type: "pie",
+
+            data: {
+
+                labels: {{ i_cat_labels | tojson }},
+
+                datasets: [{
+
+                    data: {{ i_cat_values | tojson }}
+
+                }]
+
+            }
+
+        }
+
+    )
+
+
+
+    // BAR CHART
+
+    new Chart(
+
+        document.getElementById("incomeBarChart"),
+
+        {
+
+            type: "bar",
+
+            data: {
+
+                labels: {{ i_month_labels | tojson }},
+
+                datasets: [{
+
+                    label: "Income",
+
+                    data: {{ i_month_values | tojson }}
+
+                }]
+
+            },
+
+            options: {
+
+                responsive: true,
+
+                scales: {
+
+                    y: {
+
+                        beginAtZero: true
+
+                    }
+
+                }
+
+            }
+
+        }
+
+    )
+
+</script>
+
+{% endblock %}
